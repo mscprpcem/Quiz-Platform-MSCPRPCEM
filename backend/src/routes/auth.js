@@ -312,7 +312,7 @@ router.post('/external-sync', async (req, res) => {
 // Admin Password Update (Updates Both Sides Simultaneously)
 // POST /api/auth/update-password
 // ==========================================
-router.post('/update-password', authMiddleware, async (req, res) => {
+router.post('/update-password', [authMiddleware, authMiddleware.requireAdmin], async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
@@ -325,11 +325,13 @@ router.post('/update-password', authMiddleware, async (req, res) => {
       return res.status(404).json({ error: 'Administrator account not found.' });
     }
 
-    if (currentPassword) {
-      const isMatch = await admin.comparePassword(currentPassword);
-      if (!isMatch) {
-        return res.status(401).json({ error: 'Current password does not match.' });
-      }
+    if (!currentPassword) {
+      return res.status(400).json({ error: 'Current password is required.' });
+    }
+
+    const isMatch = await admin.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Current password does not match.' });
     }
 
     // 1. Update password in local Quiz Platform database
